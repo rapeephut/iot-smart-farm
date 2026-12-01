@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IoT Smart Farm Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">INTERNET OF THINGS · CLOUD DATABASE</p>
+      <h1>🌱 IoT Smart Farm</h1>
+      <p class="subtitle">ระบบจำลองการควบคุมและติดตามโรงเรือนอัจฉริยะ</p>
+    </div>
+    <span id="connectionBadge" class="badge">ยังไม่เชื่อมต่อ</span>
+  </header>
+
+  <main class="container">
+    <section class="panel setup-panel">
+      <div class="section-heading">
+        <div><p class="eyebrow">CONFIGURATION</p><h2>ตั้งค่าการเชื่อมต่อ Supabase</h2></div>
+        <span class="tag">ครั้งแรกที่ใช้งาน</span>
+      </div>
+      <div class="grid two">
+        <label>Project URL
+          <input id="supabaseUrl" placeholder="https://xxxx.supabase.co">
+        </label>
+        <label>Publishable / anon key
+          <input id="supabaseKey" placeholder="วาง Publishable key หรือ anon key ที่นี่">
+        </label>
+      </div>
+      <div class="actions">
+        <button id="connectBtn">Connect to Supabase</button>
+        <small>ใช้เฉพาะ Publishable/anon key เท่านั้น ห้ามใส่ service_role key</small>
+      </div>
+      <p id="connectionMessage" class="message" aria-live="polite">กรอก URL และ key แล้วกด Connect</p>
+    </section>
+
+    <section class="stats-grid">
+      <article class="stat-card"><span>🌡️ Temperature</span><strong id="statTemp">-- °C</strong><small>อุณหภูมิล่าสุด</small></article>
+      <article class="stat-card"><span>💧 Humidity</span><strong id="statHumidity">-- %</strong><small>ความชื้นล่าสุด</small></article>
+      <article class="stat-card"><span>☀️ LDR</span><strong id="statLdr">--</strong><small>ค่าความเข้มแสง</small></article>
+      <article class="stat-card"><span>🎚️ VR</span><strong id="statVr">--</strong><small>ค่าจากตัวต้านทานปรับค่า</small></article>
+    </section>
+
+    <section class="content-grid">
+      <article class="panel">
+        <p class="eyebrow">MASTER DATA</p><h2>🏡 Greenhouse Management</h2>
+        <form id="greenhouseForm" class="form-stack">
+          <label>ชื่อโรงเรือน<input id="greenhouseName" required placeholder="เช่น Greenhouse A"></label>
+          <label>สถานที่ตั้ง<input id="greenhouseLocation" placeholder="เช่น อาคารปฏิบัติการ"></label>
+          <label>รายละเอียด<textarea id="greenhouseDescription" rows="2" placeholder="รายละเอียดเพิ่มเติม (ไม่บังคับ)"></textarea></label>
+          <button type="submit">+ เพิ่มโรงเรือน</button>
+        </form>
+        <div class="subheading"><h3>รายการโรงเรือน</h3><button class="button-light" id="refreshGreenhouses">Refresh</button></div>
+        <div id="greenhouseList" class="record-list empty">ยังไม่มีข้อมูลโรงเรือน</div>
+      </article>
+
+      <article class="panel">
+        <p class="eyebrow">DEVICE REGISTRATION</p><h2>🔌 Device Management</h2>
+        <form id="deviceForm" class="form-stack">
+          <label>ชื่ออุปกรณ์<input id="deviceName" required placeholder="เช่น ESP32 Sensor 01"></label>
+          <label>ประเภทอุปกรณ์
+            <select id="deviceType">
+              <option value="sensor">Sensor</option><option value="actuator">Actuator</option>
+              <option value="esp32">ESP32 Controller</option><option value="อื่นๆ">อื่นๆ</option>
+            </select>
+          </label>
+          <label>เลือกโรงเรือน<select id="deviceGreenhouse" required><option value="">-- เลือกโรงเรือน --</option></select></label>
+          <button type="submit">+ เพิ่มอุปกรณ์</button>
+        </form>
+        <div class="subheading"><h3>รายการอุปกรณ์</h3><button class="button-light" id="refreshDevices">Refresh</button></div>
+        <div id="deviceList" class="record-list empty">ยังไม่มีข้อมูลอุปกรณ์</div>
+      </article>
+
+      <article class="panel">
+        <p class="eyebrow">TELEMETRY · INSERT</p><h2>📡 Sensor Monitoring</h2>
+        <p class="muted">จำลองการส่งค่าจากบอร์ด ESP32 ไปยังตาราง sensor_logs</p>
+        <form id="sensorForm" class="form-stack">
+          <label>เลือกอุปกรณ์ Sensor<select id="sensorDevice" required><option value="">-- เลือกอุปกรณ์ --</option></select></label>
+          <div class="grid two">
+            <label>อุณหภูมิ (°C)<input id="temperature" type="number" min="-20" max="100" step="0.1" value="28.5" required></label>
+            <label>ความชื้น (%)<input id="humidity" type="number" min="0" max="100" step="0.1" value="65" required></label>
+            <label>แสง LDR (0–4095)<input id="ldr" type="number" min="0" max="4095" value="750" required></label>
+            <label>ค่า VR (0–4095)<input id="vr" type="number" min="0" max="4095" value="512" required></label>
+          </div>
+          <button type="submit">ส่งค่า Sensor (POST / INSERT)</button>
+        </form>
+        <p id="sensorMessage" class="message" aria-live="polite"></p>
+        <div class="subheading"><h3>Sensor History</h3><button class="button-light" id="refreshSensors">Refresh</button></div>
+        <div class="table-wrap"><table><thead><tr><th>เวลา</th><th>Temp</th><th>Humid</th><th>LDR</th><th>VR</th></tr></thead><tbody id="sensorTable"><tr><td colspan="5">ยังไม่มีข้อมูล</td></tr></tbody></table></div>
+      </article>
+
+      <article class="panel">
+        <p class="eyebrow">CONTROL · INSERT</p><h2>⚙️ Actuator Control</h2>
+        <p class="muted">สั่งงานอุปกรณ์และบันทึกประวัติลง actuator_logs</p>
+        <form id="actuatorForm" class="form-stack">
+          <label>เลือกอุปกรณ์ Actuator<select id="actuatorDevice" required><option value="">-- เลือกอุปกรณ์ --</option></select></label>
+          <label class="switch-row"><span>สถานะปั๊มน้ำ (Water Pump)</span><input id="pumpStatus" type="checkbox"></label>
+          <label>ความสว่าง LED: <strong id="ledValue">50%</strong><input id="ledBrightness" type="range" min="0" max="100" value="50"></label>
+          <button type="submit">บันทึกคำสั่งควบคุม</button>
+        </form>
+        <p id="actuatorMessage" class="message" aria-live="polite"></p>
+        <div class="subheading"><h3>Actuator History</h3><button class="button-light" id="refreshActuators">Refresh</button></div>
+        <div class="table-wrap"><table><thead><tr><th>เวลา</th><th>ปั๊มน้ำ</th><th>LED</th></tr></thead><tbody id="actuatorTable"><tr><td colspan="3">ยังไม่มีข้อมูล</td></tr></tbody></table></div>
+      </article>
+    </section>
+    <footer>IoT Smart Farm · Virtual ESP32 Dashboard · Supabase REST API</footer>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
